@@ -1,8 +1,34 @@
-const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const PROD_API_URL = 'https://krikbuzz-live-e4cp.onrender.com';
+const PROD_WS_URL = 'wss://krikbuzz-live-e4cp.onrender.com/ws';
+
+function resolveApiBase() {
+  const raw = (import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE || '').trim();
+  if (/^https?:\/\//i.test(raw)) {
+    return raw.replace(/\/+$/, '');
+  }
+  return import.meta.env.PROD ? PROD_API_URL : '';
+}
+
+const API_BASE = resolveApiBase();
 
 export function getWsUrl() {
-  const configured = import.meta.env.VITE_WS_URL;
-  if (configured) return configured;
+  const raw = (import.meta.env.VITE_WS_URL || '').trim();
+  if (/^wss?:\/\//i.test(raw)) {
+    const clean = raw.replace(/\/+$/, '');
+    try {
+      const parsed = new URL(clean);
+      if (!parsed.pathname || parsed.pathname === '/') {
+        parsed.pathname = '/ws';
+        return parsed.toString().replace(/\/+$/, '');
+      }
+    } catch {
+      // fall through and return normalized value
+    }
+    return clean;
+  }
+  if (import.meta.env.PROD) {
+    return PROD_WS_URL;
+  }
   const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   return `${proto}//${window.location.host}/ws`;
 }

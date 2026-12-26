@@ -45,15 +45,21 @@ export async function createServerApp(config, { forceMemoryDb = false, autoStart
     message: 'Too many AI questions in a short window. Please wait a moment.',
   });
 
-  const allowedOrigins = config.corsOrigin
+  const defaultOrigins = [
+    'http://localhost:5173',
+    'https://krikbuzz-live-1-bkr9.onrender.com',
+  ];
+  const configuredOrigins = (config.corsOrigin || '')
     .split(',')
-    .map((o) => o.trim())
+    .map((o) => o.trim().replace(/\/+$/, ''))
     .filter(Boolean);
+  const allowedOrigins = Array.from(new Set([...defaultOrigins, ...configuredOrigins]));
 
   app.use(
     cors({
       origin(origin, cb) {
-        if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+        const normalized = origin ? origin.replace(/\/+$/, '') : '';
+        if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(normalized)) {
           return cb(null, true);
         }
         return cb(null, false);
