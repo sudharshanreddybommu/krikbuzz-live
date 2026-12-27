@@ -57,7 +57,7 @@ test('GET /api/health returns exact contract { status: "ok" }', async () => {
     assert.equal(res.status, 200);
     assert.deepEqual(res.data, { status: 'ok' });
 
-    // CORS preflight from Render frontend origin succeeds with 204
+    // CORS preflight from Render frontend origin succeeds with 204 (GET & POST with auth headers)
     const preflight = await fetch(`${srv.baseUrl}/api/matches/demo/leaderboard`, {
       method: 'OPTIONS',
       headers: {
@@ -70,6 +70,23 @@ test('GET /api/health returns exact contract { status: "ok" }', async () => {
       preflight.headers.get('access-control-allow-origin'),
       'https://krikbuzz-live-1-bkr9.onrender.com'
     );
+    assert.equal(preflight.headers.get('access-control-allow-credentials'), 'true');
+
+    const signupPreflight = await fetch(`${srv.baseUrl}/api/auth/signup`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'https://krikbuzz-live-1-bkr9.onrender.com',
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'content-type,authorization',
+      },
+    });
+    assert.equal(signupPreflight.status, 204);
+    assert.equal(
+      signupPreflight.headers.get('access-control-allow-origin'),
+      'https://krikbuzz-live-1-bkr9.onrender.com'
+    );
+    assert.match(signupPreflight.headers.get('access-control-allow-methods') || '', /POST/);
+    assert.match(signupPreflight.headers.get('access-control-allow-headers') || '', /Authorization/i);
   } finally {
     await srv.shutdown();
   }
