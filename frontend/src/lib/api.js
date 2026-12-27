@@ -50,11 +50,19 @@ async function request(path, { method = 'GET', body, token } = {}) {
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  const res = await fetch(`${API_BASE}${normalizedPath}`, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${normalizedPath}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch (networkErr) {
+    const err = new Error('Unable to reach server (network/CORS error). Please try again.');
+    err.isNetworkError = true;
+    err.cause = networkErr;
+    throw err;
+  }
 
   let data = null;
   try {
@@ -64,7 +72,10 @@ async function request(path, { method = 'GET', body, token } = {}) {
   }
 
   if (!res.ok) {
-    const err = new Error(data?.error || `Request failed (${res.status})`);
+    const serverMsg = data?.error || data?.message;
+    const err = new Error(
+      serverMsg ? `${serverMsg} (HTTP ${res.status})` : `Request failed (HTTP ${res.status})`
+    );
     err.status = res.status;
     err.data = data;
     throw err;

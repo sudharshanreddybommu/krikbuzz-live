@@ -38,7 +38,11 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose, onAuthSucces
       onAuthSuccess(data.token, data.user);
       onClose();
     } catch (err) {
-      setError(err.message || 'Authentication failed');
+      if (err.isNetworkError) {
+        setError('Network/CORS error reaching the server. Please check connection and try again.');
+      } else {
+        setError(err.message || 'Authentication failed');
+      }
     } finally {
       setLoading(false);
     }

@@ -97,20 +97,29 @@ export default function App() {
     setLoading(true);
     setError('');
     try {
-      const [matchData, lbData, chatData] = await Promise.all([
+      const [matchRes, lbRes, chatRes] = await Promise.allSettled([
         api.getMatch(matchId),
         api.getLeaderboard(matchId),
         api.getChat(matchId),
       ]);
-      setScorecard(matchData.scorecard);
-      setBalls(matchData.balls || []);
-      setInitialSeq(matchData.currentSeq || 0);
-      setSimulatorRunning(Boolean(matchData.simulatorRunning));
-      setAiModel(matchData.aiModel || 'grounded-fallback');
-      setLeaderboard(lbData.leaderboard || []);
-      setChatMessages(chatData.messages || []);
-    } catch (err) {
-      setError(err.message || 'Could not load live match data. Is the backend running?');
+
+      if (matchRes.status === 'fulfilled') {
+        const matchData = matchRes.value;
+        setScorecard(matchData.scorecard);
+        setBalls(matchData.balls || []);
+        setInitialSeq(matchData.currentSeq || 0);
+        setSimulatorRunning(Boolean(matchData.simulatorRunning));
+        setAiModel(matchData.aiModel || 'grounded-fallback');
+      } else {
+        setError(matchRes.reason?.message || 'Could not load live match data.');
+      }
+
+      if (lbRes.status === 'fulfilled') {
+        setLeaderboard(lbRes.value.leaderboard || []);
+      }
+      if (chatRes.status === 'fulfilled') {
+        setChatMessages(chatRes.value.messages || []);
+      }
     } finally {
       setLoading(false);
     }
@@ -143,6 +152,7 @@ export default function App() {
     const incomingBall = msg.ball;
     if (!incomingBall) return;
 
+    setError('');
     setBalls((prev) => {
       if (prev.some((b) => b.seq === incomingBall.seq)) return prev;
       const merged = [...prev, incomingBall].sort((a, b) => a.seq - b.seq);
@@ -355,8 +365,8 @@ export default function App() {
 
       {/* Main Content */}
       <main id="main-content" className="mx-auto max-w-7xl space-y-4 px-3 py-4 sm:px-6 sm:py-6">
-        {/* Global Error Banner */}
-        {error && (
+        {/* Global Error Banner (hidden when WS Live is active or scorecard is already streaming) */}
+        {error && wsStatus !== 'live' && !scorecard && (
           <div
             role="alert"
             className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"

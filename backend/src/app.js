@@ -110,7 +110,7 @@ export async function createServerApp(config, { forceMemoryDb = false, autoStart
   // ------------------------------------------------------------------
   // Auth Routes
   // ------------------------------------------------------------------
-  app.post('/api/auth/signup', async (req, res, next) => {
+  const handleSignup = async (req, res, next) => {
     try {
       const { email, password, name } = req.body || {};
       if (!isValidEmail(email)) {
@@ -144,7 +144,10 @@ export async function createServerApp(config, { forceMemoryDb = false, autoStart
       }
       next(err);
     }
-  });
+  };
+
+  app.post('/api/auth/signup', handleSignup);
+  app.post('/api/auth/register', handleSignup);
 
   app.post('/api/auth/login', async (req, res, next) => {
     try {
