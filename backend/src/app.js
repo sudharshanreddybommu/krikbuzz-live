@@ -58,13 +58,37 @@ export async function createServerApp(config, { forceMemoryDb = false, autoStart
     .filter(Boolean);
   const allowedOrigins = Array.from(new Set([...defaultOrigins, ...configuredOrigins]));
 
+  const isOriginAllowed = (origin) => {
+    if (!origin) return true;
+    const normalized = origin.replace(/\/+$/, '');
+    return allowedOrigins.includes('*') || allowedOrigins.includes(normalized);
+  };
+
+  console.log(`[CORS] Allowed origins: ${allowedOrigins.join(', ')}`);
+
+  // Explicit CORS & preflight middleware at the very top (before cors(), routes, auth, and error handlers)
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    res.setHeader('Vary', 'Origin');
+
+    if (origin && isOriginAllowed(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    } else if (origin) {
+      console.warn(`[CORS] Blocked origin: ${origin}`);
+    }
+
+    if (req.method === 'OPTIONS') {
+      return res.status(204).end();
+    }
+    next();
+  });
+
   const corsOptions = {
     origin(origin, cb) {
-      const normalized = origin ? origin.replace(/\/+$/, '') : '';
-      if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(normalized)) {
-        return cb(null, true);
-      }
-      return cb(null, false);
+      return cb(null, isOriginAllowed(origin));
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -72,8 +96,6 @@ export async function createServerApp(config, { forceMemoryDb = false, autoStart
     optionsSuccessStatus: 204,
   };
 
-  console.log(`[CORS] Allowed origins: ${allowedOrigins.join(', ')}`);
-  // Run CORS & preflight before all routes, auth, rate limiters, and error handlers
   app.use(cors(corsOptions));
   app.options('/{*splat}', cors(corsOptions));
   app.use(express.json({ limit: '1mb' }));
