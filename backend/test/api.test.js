@@ -56,6 +56,20 @@ test('GET /api/health returns exact contract { status: "ok" }', async () => {
     const res = await jsonReq(srv.baseUrl, '/api/health');
     assert.equal(res.status, 200);
     assert.deepEqual(res.data, { status: 'ok' });
+
+    // CORS preflight from Render frontend origin succeeds with 204
+    const preflight = await fetch(`${srv.baseUrl}/api/matches/demo/leaderboard`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'https://krikbuzz-live-1-bkr9.onrender.com',
+        'Access-Control-Request-Method': 'GET',
+      },
+    });
+    assert.equal(preflight.status, 204);
+    assert.equal(
+      preflight.headers.get('access-control-allow-origin'),
+      'https://krikbuzz-live-1-bkr9.onrender.com'
+    );
   } finally {
     await srv.shutdown();
   }

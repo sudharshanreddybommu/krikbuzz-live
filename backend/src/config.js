@@ -20,7 +20,7 @@ function toBool(val, fallback) {
 export const config = {
   port: toInt(process.env.PORT, 4000),
   nodeEnv: process.env.NODE_ENV || 'development',
-  corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+  corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173,https://krikbuzz-live-1-bkr9.onrender.com',
   jwtSecret: process.env.JWT_SECRET || 'krikbuzz-dev-secret-change-in-production',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   databaseUrl: process.env.DATABASE_URL || '',

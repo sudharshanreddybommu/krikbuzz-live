@@ -55,18 +55,22 @@ export async function createServerApp(config, { forceMemoryDb = false, autoStart
     .filter(Boolean);
   const allowedOrigins = Array.from(new Set([...defaultOrigins, ...configuredOrigins]));
 
-  app.use(
-    cors({
-      origin(origin, cb) {
-        const normalized = origin ? origin.replace(/\/+$/, '') : '';
-        if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(normalized)) {
-          return cb(null, true);
-        }
-        return cb(null, false);
-      },
-      credentials: true,
-    })
-  );
+  const corsOptions = {
+    origin(origin, cb) {
+      const normalized = origin ? origin.replace(/\/+$/, '') : '';
+      if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(normalized)) {
+        return cb(null, true);
+      }
+      return cb(null, false);
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    optionsSuccessStatus: 204,
+  };
+
+  app.use(cors(corsOptions));
+  app.options('/{*splat}', cors(corsOptions));
   app.use(express.json({ limit: '1mb' }));
 
   // ------------------------------------------------------------------

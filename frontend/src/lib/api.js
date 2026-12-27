@@ -1,18 +1,30 @@
 const PROD_API_URL = 'https://krikbuzz-live-e4cp.onrender.com';
 const PROD_WS_URL = 'wss://krikbuzz-live-e4cp.onrender.com/ws';
 
+function unwrapEnvUrl(value) {
+  const raw = String(value || '').trim();
+  // Defensively unwrap accidental markdown link syntax like [https://...](https://...)
+  const mdMatch = raw.match(/^\[[^\]]*\]\(([^)]+)\)$/);
+  return (mdMatch ? mdMatch[1] : raw).trim();
+}
+
 function resolveApiBase() {
-  const raw = (import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE || '').trim();
+  const raw = unwrapEnvUrl(import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE || '');
   if (/^https?:\/\//i.test(raw)) {
-    return raw.replace(/\/+$/, '');
+    // Strip trailing slashes and any trailing /api so callers always hit <origin>/api/...
+    return raw.replace(/\/+$/, '').replace(/\/api$/i, '');
   }
   return import.meta.env.PROD ? PROD_API_URL : '';
 }
 
 const API_BASE = resolveApiBase();
 
+export function getApiBase() {
+  return API_BASE;
+}
+
 export function getWsUrl() {
-  const raw = (import.meta.env.VITE_WS_URL || '').trim();
+  const raw = unwrapEnvUrl(import.meta.env.VITE_WS_URL || '');
   if (/^wss?:\/\//i.test(raw)) {
     const clean = raw.replace(/\/+$/, '');
     try {

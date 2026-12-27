@@ -45,7 +45,10 @@ export function useMatchSocket(
 
       const base = getWsUrl();
       const sep = base.includes('?') ? '&' : '?';
-      const url = `${base}${sep}matchId=${encodeURIComponent(matchId)}&lastSeq=${lastSeqRef.current}`;
+      // Pass lastSeq only when reconnecting from a known sequence to avoid replaying
+      // hundreds of old balls on initial page load.
+      const seqParam = lastSeqRef.current > 0 ? `&lastSeq=${lastSeqRef.current}` : '';
+      const url = `${base}${sep}matchId=${encodeURIComponent(matchId)}${seqParam}`;
 
       try {
         ws = new WebSocket(url);
@@ -57,14 +60,6 @@ export function useMatchSocket(
       ws.onopen = () => {
         attempt = 0;
         setStatus('live');
-        // Explicitly send subscribe message with lastSeq to trigger ordered replay
-        ws.send(
-          JSON.stringify({
-            type: 'subscribe',
-            matchId,
-            lastSeq: lastSeqRef.current,
-          })
-        );
       };
 
       ws.onmessage = (event) => {
