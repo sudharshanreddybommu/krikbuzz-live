@@ -50,7 +50,9 @@ export async function createServerApp(config, { forceMemoryDb = false, autoStart
     'http://127.0.0.1:5173',
     'https://krikbuzz-live-1-bkr9.onrender.com',
   ];
-  const configuredOrigins = (config.corsOrigin || '')
+  const configuredOrigins = [config.corsOrigin, config.allowedOrigins]
+    .filter(Boolean)
+    .join(',')
     .split(',')
     .map((o) => o.trim().replace(/\/+$/, ''))
     .filter(Boolean);
@@ -71,6 +73,7 @@ export async function createServerApp(config, { forceMemoryDb = false, autoStart
   };
 
   console.log(`[CORS] Allowed origins: ${allowedOrigins.join(', ')}`);
+  // Run CORS & preflight before all routes, auth, rate limiters, and error handlers
   app.use(cors(corsOptions));
   app.options('/{*splat}', cors(corsOptions));
   app.use(express.json({ limit: '1mb' }));
